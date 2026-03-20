@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Товар | L_Shop</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        .product-detail {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+        .rating {
+            color: #f39c12;
+            font-size: 20px;
+        }
+        .rating-value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .comments-section {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .comment {
+            border-bottom: 1px solid #eee;
+            padding: 15px 0;
+        }
+        .comment:last-child {
+            border-bottom: none;
+        }
+        .comment-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            color: #666;
+        }
+        .comment-author {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        .comment-rating {
+            color: #f39c12;
+        }
+        .comment-date {
+            font-size: 12px;
+            color: #999;
+        }
+        .comment-text {
+            line-height: 1.6;
+        }
+        .rating-input {
+            display: flex;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .rating-input .star {
+            font-size: 30px;
+            cursor: pointer;
+            color: #ddd;
+        }
+        .rating-input .star.active {
+            color: #f39c12;
+        }
+        .delete-comment {
+            color: #e74c3c;
+            cursor: pointer;
+            font-size: 12px;
+            margin-left: 10px;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">🛒 L_Shop</a>
+            <div class="nav-links">
+                <a href="/">Главная</a>
+                <a href="/register.html">Регистрация</a>
+                <a href="/login.html">Вход</a>
+                <a href="/admin.html">Админ-панель</a>
+                <a href="/cart.html">Корзина</a>
+                <a href="/delivery.html">Доставка</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <div id="productDetail" class="product-detail">
+            <!-- Данные товара будут загружены через JS -->
+        </div>
+        
+        <div class="comments-section">
+            <h2>Отзывы <span id="averageRating" class="rating-value"></span> <span id="ratingStars" class="rating"></span></h2>
+            
+            <div id="commentForm" style="display: none;">
+                <h3>Оставить отзыв</h3>
+                <div class="rating-input">
+                    <span class="star" data-rating="1">★</span>
+                    <span class="star" data-rating="2">★</span>
+                    <span class="star" data-rating="3">★</span>
+                    <span class="star" data-rating="4">★</span>
+                    <span class="star" data-rating="5">★</span>
+                </div>
+                <textarea id="commentText" rows="3" style="width: 100%; padding: 10px; margin: 10px 0;"></textarea>
+                <button class="btn btn-primary" onclick="submitComment()">Отправить отзыв</button>
+            </div>
+            
+            <div id="commentsList"></div>
+            <div id="loginToComment" style="display: none; text-align: center; padding: 20px;">
+                <p><a href="/login.html">Войдите</a> или <a href="/register.html">зарегистрируйтесь</a>, чтобы оставить отзыв</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentProductId = null;
+        let currentRating = 5;
+        let currentUser = null;
+        
+        // Получаем ID товара из URL
+        const urlParams = new URLSearchParams(window.location.search);
+        currentProductId = parseInt(urlParams.get('id'));
+        
+        if (!currentProductId) {
+            window.location.href = '/';
+        }
+        
+        // Загрузка данных
+        loadProduct();
+        loadComments();
+        checkAuth();
+        
+        async function loadProduct() {
+            try {
+                const res = await fetch(`/api/products/${currentProductId}`);
+                const product = await res.json();
+                
+                const div = document.getElementById('productDetail');
+                div.innerHTML = `
+                    <h1>${product.name}</h1>
+                    <p class="product-category">${product.category}</p>
+                    <p class="product-price">${product.price} ₽</p>
+                    <p class="product-description">${product.description || 'Нет описания'}</p>
+                    <p class="product-stock">${product.stock > 0 ? `В наличии: ${product.stock} шт.` : 'Нет в наличии'}</p>
+                    <button class="btn btn-primary" onclick="addToCart(${product.id})" ${product.stock <= 0 ? 'disabled' : ''}>
+                        В корзину
+                    </button>
+                `;
+            } catch (err) {
+                console.error('Ошибка загрузки товара:', err);
+            }
+        }
+        
+        async function loadComments() {
+            try {
+                const res = await fetch(`/api/products/${currentProductId}/comments`);
+                const data = await res.json();
+                
+                // Отображаем среднюю оценку
+                document.getElementById('averageRating').textContent = data.averageRating;
+                document.getElementById('ratingStars').innerHTML = getStarRating(data.averageRating);
+                
+                // Отображаем комментарии
+                const list = document.getElementById('commentsList');
+                list.innerHTML = '';
+                
+                if (data.comments.length === 0) {
+                    list.innerHTML = '<p style="text-align: center; color: #666;">Пока нет отзывов. Будьте первым!</p>';
+                } else {
+                    data.comments.forEach(c => {
+                        const commentDiv = document.createElement('div');
+                        commentDiv.className = 'comment';
+                        commentDiv.innerHTML = `
+                            <div class="comment-header">
+                                <span class="comment-author">${c.userName}</span>
+                                <span class="comment-rating">${'★'.repeat(c.rating)}${'☆'.repeat(5-c.rating)}</span>
+                                <span class="comment-date">${new Date(c.createdAt).toLocaleDateString()}</span>
+                                ${(currentUser && (currentUser.id === c.userId || currentUser.role === 'admin')) ? 
+                                    `<span class="delete-comment" onclick="deleteComment(${c.id})">✕</span>` : ''}
+                            </div>
+                            <div class="comment-text">${c.text}</div>
+                        `;
+                        list.appendChild(commentDiv);
+                    });
+                }
+            } catch (err) {
+                console.error('Ошибка загрузки комментариев:', err);
+            }
+        }
+        
+        function getStarRating(rating) {
+            const full = Math.floor(rating);
+            const half = rating % 1 >= 0.5 ? 1 : 0;
+            const empty = 5 - full - half;
+            
+            return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(empty);
+        }
+        
+        async function checkAuth() {
+            try {
+                const res = await fetch('/api/me');
+                if (res.ok) {
+                    currentUser = await res.json();
+                    document.getElementById('commentForm').style.display = 'block';
+                    
+                    // Настройка звезд для рейтинга
+                    document.querySelectorAll('.rating-input .star').forEach(star => {
+                        star.addEventListener('click', function() {
+                            const rating = parseInt(this.dataset.rating);
+                            currentRating = rating;
+                            document.querySelectorAll('.rating-input .star').forEach(s => {
+                                s.classList.toggle('active', parseInt(s.dataset.rating) <= rating);
+                            });
+                        });
+                        star.classList.toggle('active', parseInt(star.dataset.rating) <= 5);
+                    });
+                } else {
+                    document.getElementById('loginToComment').style.display = 'block';
+                }
+            } catch (err) {
+                console.error('Ошибка проверки авторизации:', err);
+            }
+        }
+        
+        async function submitComment() {
+            const text = document.getElementById('commentText').value.trim();
+            
+            if (!text) {
+                alert('Введите текст отзыва');
+                return;
+            }
+            
+            try {
+                const res = await fetch(`/api/products/${currentProductId}/comments`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        rating: currentRating,
+                        text: text
+                    })
+                });
+                
+                if (res.ok) {
+                    document.getElementById('commentText').value = '';
+                    loadComments();
+                } else {
+                    const data = await res.json();
+                    alert('Ошибка: ' + data.message);
+                }
+            } catch (err) {
+                console.error('Ошибка отправки комментария:', err);
+                alert('Ошибка соединения');
+            }
+        }
+        
+        async function deleteComment(commentId) {
+            if (!confirm('Удалить комментарий?')) return;
+            
+            try {
+                const res = await fetch(`/api/comments/${commentId}`, {
+                    method: 'DELETE'
+                });
+                
+                if (res.ok) {
+                    loadComments();
+                } else {
+                    alert('Ошибка при удалении');
+                }
+            } catch (err) {
+                console.error('Ошибка удаления:', err);
+            }
+        }
+        
+        async function addToCart(productId) {
+            try {
+                const res = await fetch('/api/cart', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ productId, quantity: 1 })
+                });
+                
+                if (res.status === 401) {
+                    if (confirm('Для добавления в корзину нужно авторизоваться. Перейти на страницу входа?')) {
+                        window.location.href = '/login.html';
+                    }
+                    return;
+                }
+                
+                if (res.ok) {
+                    alert('Товар добавлен в корзину!');
+                } else {
+                    const data = await res.json();
+                    alert('Ошибка: ' + (data.message || 'Не удалось добавить товар'));
+                }
+            } catch (err) {
+                alert('Ошибка соединения с сервером');
+            }
+        }
+    </script>
+</body>
+</html>

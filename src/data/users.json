@@ -1,0 +1,18 @@
+[
+  {
+    "id": 1,
+    "email": "admin@shop.com",
+    "password": "admin123",
+    "name": "Администратор",
+    "role": "admin",
+    "createdAt": "2026-03-18T10:00:00.000Z"
+  },
+  {
+    "id": 2,
+    "email": "user@mail.ru",
+    "password": "123456",
+    "name": "Обычный пользователь",
+    "role": "user",
+    "createdAt": "2026-03-18T10:00:00.000Z"
+  }
+]

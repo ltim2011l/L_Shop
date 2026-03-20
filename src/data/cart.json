@@ -1,0 +1,32 @@
+[
+  {
+    "userId": 4,
+    "items": [
+      {
+        "productId": 1,
+        "quantity": 2
+      }
+    ],
+    "updatedAt": "2026-03-17T11:28:58.154Z"
+  },
+  {
+    "userId": 5,
+    "items": [
+      {
+        "productId": 1,
+        "quantity": 2
+      }
+    ],
+    "updatedAt": "2026-03-17T11:29:39.177Z"
+  },
+  {
+    "userId": 6,
+    "items": [],
+    "updatedAt": "2026-03-17T12:28:57.827Z"
+  },
+  {
+    "userId": 1,
+    "items": [],
+    "updatedAt": "2026-03-18T12:03:38.137Z"
+  }
+]

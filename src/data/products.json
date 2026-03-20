@@ -1,0 +1,65 @@
+[
+  {
+    "id": 1,
+    "name": "Наушники",
+    "price": 2990,
+    "category": "Электроника",
+    "description": "Беспроводные наушники с хорошим звуком",
+    "stock": 15,
+    "tags": [
+      "audio",
+      "wireless",
+      "headphones"
+    ]
+  },
+  {
+    "id": 2,
+    "name": "Клавиатура",
+    "price": 1990,
+    "category": "Электроника",
+    "description": "Механическая клавиатура",
+    "stock": 8,
+    "tags": [
+      "keyboard",
+      "mechanical",
+      "wired"
+    ]
+  },
+  {
+    "id": 3,
+    "name": "Мышка",
+    "price": 990,
+    "category": "Электроника",
+    "description": "Беспроводная мышь",
+    "stock": 23,
+    "tags": [
+      "mouse",
+      "wireless",
+      "computer"
+    ]
+  },
+  {
+    "id": 4,
+    "name": "Книга 'TypeScript'",
+    "price": 1500,
+    "category": "Книги",
+    "description": "Изучаем TypeScript",
+    "stock": 5,
+    "tags": [
+      "book",
+      "programming",
+      "typescript"
+    ]
+  },
+  {
+    "id": 5,
+    "name": "ав",
+    "price": 34,
+    "category": "то",
+    "description": "тоо",
+    "stock": 5,
+    "tags": [
+      "то"
+    ]
+  }
+]

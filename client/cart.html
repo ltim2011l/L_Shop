@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Корзина | L_Shop</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+    <nav>
+    <div class="container">
+        <a href="/" class="logo">🛒 L_Shop</a>
+        <div class="nav-links">
+    <a href="/">Главная</a>
+    <a href="/register.html">Регистрация</a>
+    <a href="/login.html">Вход</a>
+    <a href="/admin.html">Админ-панель</a>
+    <a href="/cart.html">Корзина</a>
+    <a href="/delivery.html">Доставка</a>
+</div>
+    </div>
+</nav>
+<div class="main-content">
+    <div class="container">
+        <h1>Корзина</h1>
+        
+        <div id="authMessage" class="auth-message" style="display: none;">
+            <p>Для просмотра корзины необходимо авторизоваться</p>
+            <p><a href="/register.html">Зарегистрироваться</a> или <a href="/login.html">войти</a></p>
+        </div>
+        
+        <div id="cartContent" style="display: none;">
+            <div id="cartItems"></div>
+            
+            <div id="cartTotal" class="cart-total"></div>
+            
+            <button class="checkout-btn" onclick="window.location.href='/delivery.html'">
+                Оформить заказ
+            </button>
+        </div>
+        
+        <div id="emptyCart" class="empty-cart" style="display: none;">
+            <p>Ваша корзина пуста</p>
+            <p><a href="/">Перейти к покупкам</a></p>
+        </div>
+    </div>
+</div>
+    <script>
+        async function loadCart() {
+            try {
+                const res = await fetch('/api/cart');
+                
+                if (res.status === 401) {
+                    // Не авторизован
+                    document.getElementById('authMessage').style.display = 'block';
+                    document.getElementById('cartContent').style.display = 'none';
+                    document.getElementById('emptyCart').style.display = 'none';
+                    return;
+                }
+                
+                const cart = await res.json();
+                
+                if (cart.items && cart.items.length > 0) {
+                    displayCart(cart);
+                } else {
+                    document.getElementById('authMessage').style.display = 'none';
+                    document.getElementById('cartContent').style.display = 'none';
+                    document.getElementById('emptyCart').style.display = 'block';
+                }
+            } catch (err) {
+                console.error('Ошибка загрузки корзины:', err);
+            }
+        }
+        
+        function displayCart(cart) {
+            document.getElementById('authMessage').style.display = 'none';
+            document.getElementById('cartContent').style.display = 'block';
+            document.getElementById('emptyCart').style.display = 'none';
+            
+            const container = document.getElementById('cartItems');
+            container.innerHTML = '';
+            
+            let total = 0;
+            
+            cart.items.forEach(item => {
+                if (!item.product) return;
+                
+                total += item.product.price * item.quantity;
+                
+                const itemDiv = document.createElement('div');
+                itemDiv.className = 'cart-item';
+                itemDiv.setAttribute('data-title', 'basket');
+                itemDiv.setAttribute('data-price', 'basket');
+                
+                itemDiv.innerHTML = `
+                    <div class="item-info">
+                        <div class="item-name">${item.product.name}</div>
+                        <div class="item-price">${item.product.price} руб.</div>
+                    </div>
+                    <div class="item-quantity">
+                        <button class="quantity-btn" onclick="updateQuantity(${item.productId}, ${item.quantity - 1})">-</button>
+                        <span class="quantity-value">${item.quantity}</span>
+                        <button class="quantity-btn" onclick="updateQuantity(${item.productId}, ${item.quantity + 1})">+</button>
+                    </div>
+                    <button class="remove-btn" onclick="removeFromCart(${item.productId})">Удалить</button>
+                `;
+                
+                container.appendChild(itemDiv);
+            });
+            
+            document.getElementById('cartTotal').textContent = `Итого: ${total} руб.`;
+        }
+        
+        async function updateQuantity(productId, newQuantity) {
+            if (newQuantity < 1) {
+                removeFromCart(productId);
+                return;
+            }
+            
+            try {
+                await fetch(`/api/cart/${productId}`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ quantity: newQuantity })
+                });
+                
+                loadCart(); // перезагружаем корзину
+            } catch (err) {
+                console.error('Ошибка обновления:', err);
+            }
+        }
+        
+        async function removeFromCart(productId) {
+            try {
+                await fetch(`/api/cart/${productId}`, {
+                    method: 'DELETE'
+                });
+                
+                loadCart(); // перезагружаем корзину
+            } catch (err) {
+                console.error('Ошибка удаления:', err);
+            }
+        }
+        
+        // Загружаем корзину при открытии страницы
+        loadCart();
+    </script>
+</body>
+</html>

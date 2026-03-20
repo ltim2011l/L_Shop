@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель | L_Shop</title>
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        .admin-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .admin-tab {
+            padding: 10px 20px;
+            background: #e9ecef;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .admin-tab.active {
+            background: #3498db;
+            color: white;
+        }
+        .admin-section {
+            display: none;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        .admin-section.active {
+            display: block;
+        }
+        .product-form {
+            display: grid;
+            gap: 15px;
+            max-width: 500px;
+            margin-bottom: 30px;
+        }
+        .product-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid #ddd;
+            margin-bottom: 5px;
+            border-radius: 4px;
+        }
+        .product-actions button {
+            margin-left: 5px;
+        }
+        .user-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border: 1px solid #ddd;
+            margin-bottom: 5px;
+            border-radius: 4px;
+        }
+        .role-badge {
+            padding: 3px 8px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .role-badge.admin {
+            background: #e74c3c;
+            color: white;
+        }
+        .role-badge.user {
+            background: #3498db;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">🛒 L_Shop</a>
+            <div class="nav-links">
+    <a href="/">Главная</a>
+    <a href="/register.html">Регистрация</a>
+    <a href="/login.html">Вход</a>
+    <a href="/admin.html">Админ-панель</a>
+    <a href="/cart.html">Корзина</a>
+    <a href="/delivery.html">Доставка</a>
+</div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <h1>Админ-панель</h1>
+        
+        <div class="admin-tabs">
+            <button class="admin-tab active" onclick="showTab('products')">Товары</button>
+            <button class="admin-tab" onclick="showTab('users')">Пользователи</button>
+        </div>
+        
+        <!-- Секция управления товарами -->
+        <div id="products-section" class="admin-section active">
+            <h2>Добавить товар</h2>
+            <form id="productForm" class="product-form">
+                <input type="text" id="productName" placeholder="Название товара" required>
+                <input type="number" id="productPrice" placeholder="Цена" required>
+                <input type="text" id="productCategory" placeholder="Категория" required>
+                <textarea id="productDescription" placeholder="Описание"></textarea>
+                <input type="number" id="productStock" placeholder="Количество на складе" value="0">
+                <input type="text" id="productTags" placeholder="Теги (через запятую)">
+                <button type="submit" class="btn btn-primary">Добавить товар</button>
+            </form>
+            
+            <h2>Существующие товары</h2>
+            <div id="products-list"></div>
+        </div>
+        
+        <!-- Секция управления пользователями -->
+        <div id="users-section" class="admin-section">
+            <h2>Пользователи</h2>
+            <div id="users-list"></div>
+        </div>
+        
+        <div id="message" class="message" style="display: none;"></div>
+    </div>
+
+    <script>
+        // Проверка прав при загрузке
+        checkAdminAccess();
+        
+        async function checkAdminAccess() {
+            try {
+                const res = await fetch('/api/admin/users');
+                if (res.status === 401 || res.status === 403) {
+                    alert('Доступ запрещен. Требуются права администратора');
+                    window.location.href = '/';
+                }
+            } catch (err) {
+                console.error('Ошибка проверки доступа:', err);
+            }
+        }
+        
+        function showTab(tab) {
+            document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+            
+            if (tab === 'products') {
+                document.querySelector('[onclick="showTab(\'products\')"]').classList.add('active');
+                document.getElementById('products-section').classList.add('active');
+                loadProducts();
+            } else {
+                document.querySelector('[onclick="showTab(\'users\')"]').classList.add('active');
+                document.getElementById('users-section').classList.add('active');
+                loadUsers();
+            }
+        }
+        
+        // Загрузка товаров для админки
+        async function loadProducts() {
+            try {
+                const res = await fetch('/api/products');
+                const products = await res.json();
+                
+                const list = document.getElementById('products-list');
+                list.innerHTML = '';
+                
+                products.forEach(p => {
+                    const div = document.createElement('div');
+                    div.className = 'product-item';
+                    div.innerHTML = `
+                        <div>
+                            <strong>${p.name}</strong> - ${p.price} ₽ (${p.stock} шт.)
+                            <br><small>${p.category}</small>
+                        </div>
+                        <div class="product-actions">
+                            <button class="btn btn-danger" onclick="deleteProduct(${p.id})">Удалить</button>
+                        </div>
+                    `;
+                    list.appendChild(div);
+                });
+            } catch (err) {
+                console.error('Ошибка загрузки товаров:', err);
+            }
+        }
+        
+        // Загрузка пользователей
+        async function loadUsers() {
+            try {
+                const res = await fetch('/api/admin/users');
+                const users = await res.json();
+                
+                const list = document.getElementById('users-list');
+                list.innerHTML = '';
+                
+                users.forEach(u => {
+                    const div = document.createElement('div');
+                    div.className = 'user-item';
+                    div.innerHTML = `
+                        <div>
+                            <strong>${u.name}</strong> (${u.email})
+                            <br><small>ID: ${u.id}</small>
+                        </div>
+                        <div>
+                            <span class="role-badge ${u.role}">${u.role}</span>
+                            <button class="btn btn-primary" onclick="changeRole(${u.id}, '${u.role}')">
+                                Сменить роль
+                            </button>
+                        </div>
+                    `;
+                    list.appendChild(div);
+                });
+            } catch (err) {
+                console.error('Ошибка загрузки пользователей:', err);
+            }
+        }
+        
+        // Добавление товара
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const tags = document.getElementById('productTags').value
+                .split(',')
+                .map(t => t.trim())
+                .filter(t => t);
+            
+            const productData = {
+                name: document.getElementById('productName').value,
+                price: parseFloat(document.getElementById('productPrice').value),
+                category: document.getElementById('productCategory').value,
+                description: document.getElementById('productDescription').value,
+                stock: parseInt(document.getElementById('productStock').value),
+                tags
+            };
+            
+            try {
+                const res = await fetch('/api/admin/products', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(productData)
+                });
+                
+                if (res.ok) {
+                    showMessage('Товар успешно добавлен', 'success');
+                    document.getElementById('productForm').reset();
+                    loadProducts();
+                } else {
+                    const data = await res.json();
+                    showMessage('Ошибка: ' + data.message, 'error');
+                }
+            } catch (err) {
+                showMessage('Ошибка соединения', 'error');
+            }
+        });
+        
+        // Удаление товара
+        async function deleteProduct(id) {
+            if (!confirm('Удалить товар?')) return;
+            
+            try {
+                const res = await fetch(`/api/admin/products/${id}`, {
+                    method: 'DELETE'
+                });
+                
+                if (res.ok) {
+                    showMessage('Товар удален', 'success');
+                    loadProducts();
+                } else {
+                    showMessage('Ошибка при удалении', 'error');
+                }
+            } catch (err) {
+                showMessage('Ошибка соединения', 'error');
+            }
+        }
+        
+        // Смена роли пользователя
+        async function changeRole(userId, currentRole) {
+            const newRole = currentRole === 'admin' ? 'user' : 'admin';
+            if (!confirm(`Сменить роль пользователя на ${newRole}?`)) return;
+            
+            try {
+                const res = await fetch(`/api/admin/users/${userId}/role`, {
+                    method: 'PUT',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ role: newRole })
+                });
+                
+                if (res.ok) {
+                    showMessage('Роль изменена', 'success');
+                    loadUsers();
+                } else {
+                    showMessage('Ошибка при изменении роли', 'error');
+                }
+            } catch (err) {
+                showMessage('Ошибка соединения', 'error');
+            }
+        }
+        
+        function showMessage(text, type) {
+            const msg = document.getElementById('message');
+            msg.style.display = 'block';
+            msg.className = `message ${type}`;
+            msg.textContent = text;
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 3000);
+        }
+        
+        // Загружаем товары при открытии
+        loadProducts();
+    </script>
+</body>
+</html>

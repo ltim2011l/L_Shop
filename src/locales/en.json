@@ -1,0 +1,46 @@
+{
+  "header": {
+    "home": "Home",
+    "cart": "Cart",
+    "delivery": "Delivery",
+    "login": "Login",
+    "register": "Register"
+  },
+  "products": {
+    "title": "Products",
+    "search": "Search...",
+    "allCategories": "All categories",
+    "sort": {
+      "default": "No sorting",
+      "priceAsc": "Price: low to high",
+      "priceDesc": "Price: high to low"
+    },
+    "addToCart": "Add to cart",
+    "price": "Price",
+    "category": "Category",
+    "inStock": "In stock",
+    "outOfStock": "Out of stock"
+  },
+  "cart": {
+    "title": "Cart",
+    "empty": "Cart is empty",
+    "total": "Total",
+    "checkout": "Checkout",
+    "remove": "Remove"
+  },
+  "delivery": {
+    "title": "Delivery",
+    "address": "Delivery address",
+    "phone": "Phone",
+    "email": "Email",
+    "payment": "Payment method",
+    "card": "Card online",
+    "cash": "Cash on delivery",
+    "submit": "Confirm order"
+  },
+  "locale": {
+    "question": "Are you from Belarus?",
+    "yes": "Yes",
+    "no": "No"
+  }
+}

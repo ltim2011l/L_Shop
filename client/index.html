@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>L_Shop - Интернет-магазин</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8f9fa;
+            color: #333;
+        }
+        
+        nav {
+            background: #2c3e50;
+            padding: 1rem;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        nav .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            text-decoration: none;
+        }
+        
+        .nav-links a {
+            color: white;
+            text-decoration: none;
+            margin-left: 20px;
+            padding: 5px 10px;
+            border-radius: 3px;
+            transition: background 0.3s;
+        }
+        
+        .nav-links a:hover {
+            background: #34495e;
+        }
+        
+        .main-content {
+            max-width: 1200px;
+            margin: 2rem auto;
+            padding: 0 20px;
+        }
+        
+        h1 {
+            margin-bottom: 2rem;
+            color: #2c3e50;
+        }
+        
+        .filters {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .filters input,
+        .filters select {
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 25px;
+        }
+        
+        .product-card {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .product-image {
+            height: 200px;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+            font-size: 14px;
+        }
+        
+        .product-info {
+            padding: 15px;
+        }
+        
+        .product-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: #2c3e50;
+        }
+        
+        .product-description {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+            line-height: 1.5;
+        }
+        
+        .product-price {
+            font-size: 20px;
+            font-weight: bold;
+            color: #27ae60;
+            margin-bottom: 15px;
+        }
+        
+        .product-category {
+            display: inline-block;
+            background: #e9ecef;
+            padding: 3px 8px;
+            border-radius: 3px;
+            font-size: 12px;
+            color: #495057;
+            margin-bottom: 10px;
+        }
+        
+        .product-stock {
+            font-size: 13px;
+            color: #6c757d;
+            margin-bottom: 15px;
+        }
+        
+        .add-to-cart {
+            width: 100%;
+            padding: 10px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        
+        .add-to-cart:hover {
+            background: #2980b9;
+        }
+        
+        .add-to-cart:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #666;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .nav .container {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .nav-links a {
+                margin: 0 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav>
+        <div class="container">
+            <a href="/" class="logo">🛒 L_Shop</a>
+            <div class="nav-links">
+    <a href="/">Главная</a>
+    <a href="/register.html">Регистрация</a>
+    <a href="/login.html">Вход</a>
+    <a href="/admin.html">Админ-панель</a>
+    <a href="/cart.html">Корзина</a>
+    <a href="/delivery.html">Доставка</a>
+<button id="logoutBtn" class="btn btn-danger" style="display: none;" onclick="logout()">Выйти</button>
+</div>
+        </div>
+    </nav>
+
+    <div class="main-content">
+        <h1>Товары</h1>
+        
+        <div class="filters">
+            <input type="text" id="search" placeholder="Поиск товаров..." oninput="debounceLoadProducts()">
+            
+            <select id="category" onchange="loadProducts()">
+                <option value="">Все категории</option>
+            </select>
+            
+            <select id="sort" onchange="loadProducts()">
+                <option value="">Без сортировки</option>
+                <option value="price&order=asc">Цена: по возрастанию</option>
+                <option value="price&order=desc">Цена: по убыванию</option>
+                <option value="name&order=asc">Название: А-Я</option>
+                <option value="name&order=desc">Название: Я-А</option>
+            </select>
+            
+            <select id="stock" onchange="loadProducts()">
+                <option value="">Все товары</option>
+                <option value="true">Только в наличии</option>
+            </select>
+        </div>
+        
+        <div id="error" class="error" style="display: none;"></div>
+        <div id="loading" class="loading">Загрузка товаров...</div>
+        <div id="products" class="products-grid"></div>
+    </div>
+
+    <script>
+    let debounceTimer;
+    
+    function debounceLoadProducts() {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(loadProducts, 300);
+    }
+    
+    async function loadProducts() {
+        const search = document.getElementById('search').value;
+        const category = document.getElementById('category').value;
+        const sortSelect = document.getElementById('sort').value;
+        const stock = document.getElementById('stock').value;
+        
+        let url = '/api/products?';
+        const params = [];
+        
+        if (search) params.push(`search=${encodeURIComponent(search)}`);
+        if (category) params.push(`category=${encodeURIComponent(category)}`);
+        if (stock) params.push(`inStock=${stock}`);
+        
+        // Исправлено: правильная обработка значений сортировки
+        if (sortSelect) {
+            if (sortSelect === 'price&order=asc') {
+                params.push('sort=price&order=asc');
+            } else if (sortSelect === 'price&order=desc') {
+                params.push('sort=price&order=desc');
+            } else if (sortSelect === 'name&order=asc') {
+                params.push('sort=name&order=asc');
+            } else if (sortSelect === 'name&order=desc') {
+                params.push('sort=name&order=desc');
+            }
+        }
+        
+        url += params.join('&');
+        
+        // Показываем загрузку, скрываем ошибку
+        document.getElementById('error').style.display = 'none';
+        document.getElementById('loading').style.display = 'block';
+        document.getElementById('products').innerHTML = '';
+        
+        try {
+            console.log('Запрос к API:', url);
+            
+            const res = await fetch(url);
+            
+            if (!res.ok) {
+                throw new Error(`HTTP error! status: ${res.status}`);
+            }
+            
+            const products = await res.json();
+            
+            document.getElementById('loading').style.display = 'none';
+            displayProducts(products);
+            
+            // Загружаем категории только если их еще нет
+            if (document.getElementById('category').options.length === 1) {
+                await loadCategories();
+            }
+        } catch (err) {
+            console.error('Ошибка:', err);
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('error').textContent = 'Ошибка загрузки товаров: ' + err.message;
+        }
+    }
+    
+    // НОВАЯ ФУНКЦИЯ: загрузка категорий
+    async function loadCategories() {
+        try {
+            const res = await fetch('/api/categories');
+            if (!res.ok) {
+                throw new Error('Ошибка загрузки категорий');
+            }
+            const categories = await res.json();
+            
+            const select = document.getElementById('category');
+            // Сохраняем первый пункт "Все категории"
+            const defaultOption = select.options[0];
+            select.innerHTML = '';
+            select.appendChild(defaultOption);
+            
+            // Добавляем категории из API
+            categories.forEach(cat => {
+                const option = document.createElement('option');
+                option.value = cat;
+                option.textContent = cat;
+                select.appendChild(option);
+            });
+        } catch (err) {
+            console.error('Ошибка загрузки категорий:', err);
+        }
+    }
+    
+    function displayProducts(products) {
+        const container = document.getElementById('products');
+        container.innerHTML = '';
+        
+        if (!products || products.length === 0) {
+            container.innerHTML = '<div style="text-align: center; padding: 50px; color: #666;">Товары не найдены</div>';
+            return;
+        }
+        
+        products.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            
+            card.innerHTML = `
+                <div class="product-image">🖼️ ${p.name}</div>
+                <div class="product-info">
+                    <div class="product-category" data-category="${p.category}">${p.category}</div>
+                    <div class="product-title" data-title="${p.name}">
+    <a href="/product.html?id=${p.id}" style="text-decoration: none; color: inherit;">${p.name}</a>
+</div>
+                    <div class="product-description">${p.description || 'Нет описания'}</div>
+                    <div class="product-price" data-price="${p.price}">${p.price} ₽</div>
+                    <div class="product-stock">${p.stock > 0 ? `В наличии: ${p.stock} шт.` : 'Нет в наличии'}</div>
+                    <button class="add-to-cart" onclick="addToCart(${p.id})" ${p.stock <= 0 ? 'disabled' : ''}>
+                        В корзину
+                    </button>
+                    <button class="add-to-cart" onclick="likeProduct(${p.id})" style="margin-top: 10px; background: #e74c3c;" ${p.stock <= 0 ? 'disabled' : ''}>
+                        ❤️ Нравится
+                    </button>
+                </div>
+            `;
+            
+            container.appendChild(card);
+        });
+    }
+    
+    async function addToCart(productId) {
+        try {
+            const res = await fetch('/api/cart', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ productId, quantity: 1 })
+            });
+            
+            if (res.status === 401) {
+                if (confirm('Для добавления в корзину нужно авторизоваться. Перейти на страницу регистрации?')) {
+                    window.location.href = '/register.html';
+                }
+                return;
+            }
+            
+            if (res.ok) {
+                alert('Товар добавлен в корзину!');
+            } else {
+                const data = await res.json();
+                alert('Ошибка: ' + (data.message || 'Не удалось добавить товар'));
+            }
+        } catch (err) {
+            console.error('Ошибка:', err);
+            alert('Ошибка соединения с сервером');
+        }
+    }
+    
+    async function likeProduct(productId) {
+        try {
+            const res = await fetch(`/api/products/${productId}/like`, {
+                method: 'POST'
+            });
+            
+            if (res.status === 401) {
+                if (confirm('Авторизуйтесь, чтобы ставить лайки. Перейти на страницу регистрации?')) {
+                    window.location.href = '/register.html';
+                }
+                return;
+            }
+            
+            const data = await res.json();
+            alert(data.message);
+            
+            // Перезагружаем товары чтобы обновить рекомендации
+            loadProducts();
+        } catch (err) {
+            console.error('Ошибка:', err);
+            alert('Ошибка при обработке лайка');
+        }
+    }
+    
+    function showError(message) {
+        const errorDiv = document.getElementById('error');
+        errorDiv.style.display = 'block';
+        errorDiv.textContent = message;
+        document.getElementById('loading').style.display = 'none';
+    }
+    
+    // Загружаем товары и категории при открытии страницы
+    document.addEventListener('DOMContentLoaded', () => {
+        loadProducts();
+        loadCategories();
+    });
+// Проверка авторизации
+async function checkAuth() {
+    try {
+        const res = await fetch('/api/me');
+        if (res.ok) {
+            const user = await res.json();
+            document.getElementById('logoutBtn').style.display = 'inline-block';
+            // Можно показать имя пользователя
+            const navLinks = document.querySelector('.nav-links');
+            const welcomeSpan = document.createElement('span');
+            welcomeSpan.style.color = 'white';
+            welcomeSpan.style.marginRight = '15px';
+            welcomeSpan.textContent = `👤 ${user.name} (${user.role})`;
+            navLinks.prepend(welcomeSpan);
+        }
+    } catch (err) {
+        console.error('Ошибка проверки авторизации:', err);
+    }
+}
+
+async function logout() {
+    try {
+        await fetch('/api/logout', { method: 'POST' });
+        window.location.reload();
+    } catch (err) {
+        console.error('Ошибка выхода:', err);
+    }
+}
+
+// Вызвать после загрузки страницы
+checkAuth();
+</script>
+</body>
+</html>
